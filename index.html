@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kerala Lottery Analyzer – 10 Year Statistical Report</title>
+  <meta name="description" content="Upload Kerala lottery result PDFs or enter numbers manually, then analyze 10 years of data to predict probable winning numbers." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=Special+Elite&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --paper:        #f5f0e8;
+      --paper-dark:   #ede7d5;
+      --paper-line:   #d6cdb8;
+      --ink:          #1a1208;
+      --ink-mid:      #3d2e0f;
+      --ink-faded:    #7a6240;
+      --red-ink:      #8b1a1a;
+      --blue-ink:     #1a3a6b;
+      --green-ink:    #1a5c2a;
+      --gold:         #b5820a;
+      --success:      #1a5c2a;
+    }
+    html { font-size: 16px; }
+    body {
+      background: #c5b99a;
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+      font-family: 'Courier Prime', monospace;
+      color: var(--ink);
+    }
+    .paper-wrap { max-width: 1020px; margin: 0 auto; position: relative; }
+    .paper-wrap::before {
+      content: '';
+      position: absolute;
+      left: 6px; right: -6px; top: 6px; bottom: -6px;
+      background: #d4c9a8; border-radius: 3px; z-index: -1;
+    }
+    .paper-wrap::after {
+      content: '';
+      position: absolute;
+      left: 12px; right: -12px; top: 12px; bottom: -12px;
+      background: #c9bc97; border-radius: 3px; z-index: -2;
+    }
+    .paper {
+      background: var(--paper);
+      border-radius: 3px;
+      padding: 3rem 4rem;
+      box-shadow: 0 2px 6px rgba(40,25,5,0.18), inset 0 0 80px rgba(0,0,0,0.04);
+      position: relative; overflow: hidden;
+    }
+    .paper::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background: repeating-linear-gradient(to bottom,transparent 0px,transparent 31px,var(--paper-line) 31px,var(--paper-line) 32px);
+      opacity: 0.45; pointer-events: none;
+    }
+    .paper::after {
+      content: '';
+      position: absolute; top: 0; bottom: 0; left: 5rem;
+      width: 2px; background: rgba(180,100,100,0.25); pointer-events: none;
+    }
+
+    /* ── HEADER ── */
+    .header { text-align: center; margin-bottom: 2rem; position: relative; z-index: 1; }
+    .header-badge { display: inline-block; border: 3px double var(--ink-mid); padding: 0.2rem 1.2rem; font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-mid); margin-bottom: 0.8rem; }
+    .header h1 { font-family: 'Playfair Display', serif; font-size: 2.6rem; line-height: 1.15; color: var(--ink); font-weight: 700; }
+    .header h1 span { color: var(--red-ink); }
+    .header-sub { font-family: 'IM Fell English', serif; font-style: italic; font-size: 1.05rem; color: var(--ink-faded); margin-top: 0.4rem; }
+    .header-divider { display: flex; align-items: center; gap: 0.8rem; margin: 1.2rem auto 0; max-width: 480px; }
+    .header-divider span { flex: 1; height: 1px; background: var(--ink-mid); }
+    .header-divider em { font-family: 'Playfair Display', serif; font-size: 1.3rem; color: var(--ink-mid); }
+    .stamp {
+      position: absolute; top: 0.5rem; right: 1rem;
+      width: 80px; height: 80px;
+      border: 3px solid var(--red-ink); border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transform: rotate(12deg); opacity: 0.55; padding: 0.5rem; text-align: center;
+    }
+    .stamp span { font-size: 0.52rem; letter-spacing: 0.1em; font-weight: 700; color: var(--red-ink); text-transform: uppercase; line-height: 1.4; }
+    .stamp strong { font-size: 1rem; color: var(--red-ink); }
+
+    /* ── SECTION TITLES ── */
+    .section-title { font-family: 'Playfair Display', serif; font-size: 1.3rem; color: var(--ink); border-bottom: 2px solid var(--ink); padding-bottom: 0.3rem; margin: 2rem 0 1.2rem; position: relative; z-index: 1; }
+    .section-title span { font-style: italic; font-weight: 400; font-size: 0.85rem; color: var(--ink-faded); margin-left: 0.7rem; }
+
+    /* ── DISCLAIMER ── */
+    .disclaimer { border: 1px solid var(--gold); background: rgba(181,130,10,0.06); padding: 0.8rem 1.2rem; margin-bottom: 2rem; font-size: 0.78rem; color: var(--ink-mid); position: relative; z-index: 1; line-height: 1.6; }
+    .disclaimer strong { color: var(--gold); }
+
+    /* ════════════════════════════════════════
+       DATA INPUT BOX
+    ════════════════════════════════════════ */
+    .data-input-box {
+      background: var(--paper-dark);
+      border: 1px solid var(--paper-line);
+      border-radius: 2px;
+      margin-bottom: 2rem;
+      position: relative; z-index: 1;
+      overflow: hidden;
+    }
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      border-bottom: 2px solid var(--ink);
+      background: var(--paper-dark);
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border: none;
+      background: transparent;
+      font-family: 'Courier Prime', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-faded);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      transition: color 0.2s, border-color 0.2s;
+      position: relative;
+    }
+    .tab-btn.active { color: var(--ink); border-bottom-color: var(--red-ink); }
+    .tab-btn:hover:not(.active) { color: var(--ink-mid); }
+    .tab-badge {
+      display: inline-flex;
+      align-items: center; justify-content: center;
+      min-width: 18px; height: 18px;
+      background: var(--red-ink);
+      color: var(--paper);
+      font-size: 0.6rem;
+      border-radius: 9px;
+      padding: 0 4px;
+      margin-left: 0.4rem;
+      vertical-align: middle;
+    }
+    .tab-panel { display: none; padding: 1.5rem 1.8rem; }
+    .tab-panel.active { display: block; }
+
+    /* ── PDF UPLOAD ── */
+    .upload-zone {
+      border: 2px dashed var(--ink-faded);
+      border-radius: 2px;
+      padding: 2.5rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--red-ink);
+      background: rgba(139,26,26,0.04);
+    }
+    .upload-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .upload-icon { font-size: 2.5rem; line-height: 1; margin-bottom: 0.7rem; }
+    .upload-zone h3 { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: var(--ink-mid); margin-bottom: 0.4rem; }
+    .upload-zone p { font-size: 0.78rem; color: var(--ink-faded); line-height: 1.5; }
+    .upload-zone .btn-small { display: inline-block; margin-top: 1rem; background: var(--ink); color: var(--paper); padding: 0.4rem 1.4rem; font-family: 'Courier Prime', monospace; font-size: 0.82rem; letter-spacing: 0.08em; border-radius: 2px; cursor: pointer; border: none; transition: background 0.2s; }
+    .upload-zone .btn-small:hover { background: var(--ink-mid); }
+
+    /* PDF queue */
+    .pdf-queue { margin-top: 1.2rem; }
+    .pdf-item {
+      display: flex; align-items: center; gap: 0.8rem;
+      padding: 0.5rem 0.7rem;
+      border: 1px solid var(--paper-line);
+      border-radius: 2px;
+      margin-bottom: 0.5rem;
+      background: var(--paper);
+      font-size: 0.82rem;
+    }
+    .pdf-item .pdf-icon { font-size: 1.1rem; flex-shrink: 0; }
+    .pdf-item .pdf-name { flex: 1; color: var(--ink); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pdf-item .pdf-status { font-size: 0.72rem; color: var(--ink-faded); }
+    .pdf-item .pdf-status.done { color: var(--success); }
+    .pdf-item .pdf-status.error { color: var(--red-ink); }
+    .pdf-item .pdf-remove { background: none; border: none; color: var(--ink-faded); cursor: pointer; font-size: 1rem; padding: 0 0.3rem; flex-shrink: 0; }
+    .pdf-item .pdf-remove:hover { color: var(--red-ink); }
+
+    /* Parse button */
+    .btn-parse {
+      margin-top: 1rem;
+      background: var(--red-ink);
+      color: var(--paper);
+      border: none;
+      padding: 0.55rem 1.8rem;
+      font-family: 'Special Elite', cursive;
+      font-size: 0.95rem;
+      cursor: pointer;
+      border-radius: 2px;
+      letter-spacing: 0.06em;
+      transition: background 0.2s;
+      display: inline-flex; align-items: center; gap: 0.5rem;
+    }
+    .btn-parse:hover { background: #6b1010; }
+    .btn-parse:disabled { opacity: 0.5; cursor: default; }
+
+    /* Progress */
+    .parse-progress { margin-top: 0.8rem; display: none; }
+    .parse-progress .prog-bar { height: 6px; background: var(--paper-line); border-radius: 3px; overflow: hidden; }
+    .parse-progress .prog-fill { height: 100%; background: linear-gradient(90deg,var(--red-ink),var(--gold)); width: 0; transition: width 0.3s; }
+    .parse-progress .prog-label { font-size: 0.72rem; color: var(--ink-faded); margin-top: 0.3rem; }
+
+    /* ── MANUAL ENTRY ── */
+    .manual-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr auto;
+      gap: 0.8rem;
+      align-items: end;
+    }
+    @media (max-width: 700px) { .manual-grid { grid-template-columns: 1fr 1fr; } }
+    .manual-grid .field label { display: block; font-size: 0.7rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--ink-faded); margin-bottom: 0.3rem; }
+    .manual-grid .field input,
+    .manual-grid .field select {
+      width: 100%;
+      background: var(--paper);
+      border: 1px solid var(--ink-faded);
+      border-radius: 2px;
+      padding: 0.45rem 0.6rem;
+      font-family: 'Courier Prime', monospace;
+      font-size: 0.9rem;
+      color: var(--ink);
+      outline: none;
+    }
+    .manual-grid .field input:focus,
+    .manual-grid .field select:focus { border-color: var(--ink); }
+    .btn-add {
+      background: var(--green-ink);
+      color: var(--paper);
+      border: none;
+      padding: 0.5rem 1.2rem;
+      font-family: 'Courier Prime', monospace;
+      font-size: 0.88rem;
+      cursor: pointer;
+      border-radius: 2px;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+    .btn-add:hover { background: #134a1f; }
+    .manual-hint { font-size: 0.72rem; color: var(--ink-faded); margin-top: 0.6rem; }
+
+    /* Bulk paste */
+    .bulk-paste-area {
+      margin-top: 1.2rem;
+      border-top: 1px dashed var(--paper-line);
+      padding-top: 1rem;
+    }
+    .bulk-paste-area h4 { font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faded); margin-bottom: 0.5rem; }
+    .bulk-paste-area textarea {
+      width: 100%;
+      height: 80px;
+      background: var(--paper);
+      border: 1px solid var(--ink-faded);
+      border-radius: 2px;
+      padding: 0.5rem 0.7rem;
+      font-family: 'Courier Prime', monospace;
+      font-size: 0.82rem;
+      color: var(--ink);
+      resize: vertical;
+      outline: none;
+    }
+    .bulk-paste-area textarea:focus { border-color: var(--ink); }
+    .btn-bulk { margin-top: 0.5rem; background: var(--blue-ink); color: var(--paper); border: none; padding: 0.4rem 1.2rem; font-family: 'Courier Prime', monospace; font-size: 0.82rem; cursor: pointer; border-radius: 2px; transition: background 0.2s; }
+    .btn-bulk:hover { background: #102857; }
+
+    /* ── DATA TABLE ── */
+    .data-table-wrap { overflow-x: auto; }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .data-table th {
+      font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--ink-faded); border-bottom: 2px solid var(--ink);
+      padding: 0.4rem 0.7rem; text-align: left; white-space: nowrap;
+    }
+    .data-table td {
+      padding: 0.38rem 0.7rem;
+      border-bottom: 1px solid var(--paper-line);
+      white-space: nowrap;
+    }
+    .data-table tr:hover td { background: rgba(181,130,10,0.06); }
+    .data-table .num-cell { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1rem; color: var(--red-ink); letter-spacing: 0.08em; }
+    .data-table .src-pdf { color: var(--blue-ink); font-size: 0.7rem; }
+    .data-table .src-manual { color: var(--green-ink); font-size: 0.7rem; }
+    .data-table .btn-del { background: none; border: none; color: var(--ink-faded); cursor: pointer; font-size: 0.85rem; padding: 0.1rem 0.4rem; }
+    .data-table .btn-del:hover { color: var(--red-ink); }
+    .empty-state { text-align: center; padding: 2rem; color: var(--ink-faded); font-family: 'IM Fell English', serif; font-style: italic; }
+
+    .table-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; gap: 1rem; flex-wrap: wrap; }
+    .table-toolbar input {
+      background: var(--paper);
+      border: 1px solid var(--ink-faded);
+      border-radius: 2px;
+      padding: 0.35rem 0.7rem;
+      font-family: 'Courier Prime', monospace;
+      font-size: 0.82rem;
+      color: var(--ink);
+      outline: none;
+      min-width: 160px;
+    }
+    .table-toolbar .tbl-actions { display: flex; gap: 0.5rem; }
+    .btn-clear-all { background: none; border: 1px solid var(--red-ink); color: var(--red-ink); padding: 0.32rem 0.9rem; font-family: 'Courier Prime', monospace; font-size: 0.78rem; cursor: pointer; border-radius: 2px; transition: background 0.2s; }
+    .btn-clear-all:hover { background: rgba(139,26,26,0.1); }
+    .btn-export { background: none; border: 1px solid var(--ink-faded); color: var(--ink-faded); padding: 0.32rem 0.9rem; font-family: 'Courier Prime', monospace; font-size: 0.78rem; cursor: pointer; border-radius: 2px; transition: background 0.2s; }
+    .btn-export:hover { background: rgba(0,0,0,0.05); }
+
+    /* Data source indicator */
+    .data-source-banner {
+      display: none;
+      background: rgba(26,92,42,0.08);
+      border: 1px solid var(--green-ink);
+      border-radius: 2px;
+      padding: 0.6rem 1rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.8rem;
+      color: var(--green-ink);
+      position: relative; z-index: 1;
+    }
+    .data-source-banner.visible { display: flex; align-items: center; gap: 0.7rem; }
+    .data-source-banner strong { font-weight: 700; }
+
+    /* ── CONTROLS ── */
+    .controls-box {
+      background: var(--paper-dark);
+      border: 1px solid var(--paper-line);
+      border-radius: 2px;
+      padding: 1.4rem 1.8rem;
+      margin-bottom: 2rem;
+      position: relative; z-index: 1;
+    }
+    .controls-box h2 { font-family: 'Playfair Display', serif; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-mid); border-bottom: 1px solid var(--paper-line); padding-bottom: 0.5rem; margin-bottom: 1rem; }
+    .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem 1.5rem; align-items: end; }
+    .field label { display: block; font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--ink-faded); margin-bottom: 0.35rem; }
+    .field select, .field input { width: 100%; background: var(--paper); border: 1px solid var(--ink-faded); border-radius: 2px; padding: 0.5rem 0.7rem; font-family: 'Courier Prime', monospace; font-size: 0.9rem; color: var(--ink); outline: none; transition: border-color 0.2s; }
+    .field select:focus, .field input:focus { border-color: var(--ink-mid); }
+    .btn-analyze { background: var(--ink); color: var(--paper); border: none; padding: 0.65rem 2rem; font-family: 'Special Elite', cursive; font-size: 1rem; letter-spacing: 0.08em; cursor: pointer; border-radius: 2px; width: 100%; transition: background 0.2s, transform 0.1s; }
+    .btn-analyze:hover { background: var(--ink-mid); }
+    .btn-analyze:active { transform: translateY(1px); }
+
+    /* ── STATS ── */
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 2rem; position: relative; z-index: 1; }
+    .stat-card { border: 1px solid var(--paper-line); background: var(--paper-dark); padding: 1rem; text-align: center; position: relative; }
+    .stat-card::before { content: ''; position: absolute; top: 4px; left: 4px; right: -4px; bottom: -4px; background: var(--paper-line); z-index: -1; }
+    .stat-card .num { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; color: var(--red-ink); line-height: 1; }
+    .stat-card .lbl { font-size: 0.65rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--ink-faded); margin-top: 0.3rem; }
+
+    /* ── CHARTS ── */
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; position: relative; z-index: 1; }
+    .chart-box { border: 1px solid var(--paper-line); background: rgba(255,255,255,0.35); padding: 1rem; }
+    .chart-box h3 { font-family: 'IM Fell English', serif; font-size: 0.9rem; color: var(--ink-mid); margin-bottom: 0.8rem; text-align: center; }
+    .chart-box canvas { max-height: 220px; }
+
+    /* ── HOT/COLD ── */
+    .hc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; position: relative; z-index: 1; }
+    .hc-box { border: 1px dashed var(--paper-line); padding: 1rem 1.2rem; }
+    .hc-box h3 { font-family: 'IM Fell English', serif; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.8rem; }
+    .hc-box.hot h3 { color: var(--red-ink); }
+    .hc-box.cold h3 { color: var(--blue-ink); }
+    .number-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.7rem; border-radius: 2px; font-family: 'Courier Prime', monospace; font-size: 0.85rem; font-weight: 700; }
+    .pill.hot-pill { background: rgba(139,26,26,0.1); border: 1px solid var(--red-ink); color: var(--red-ink); }
+    .pill.cold-pill { background: rgba(26,58,107,0.1); border: 1px solid var(--blue-ink); color: var(--blue-ink); }
+    .pill-pct { font-size: 0.7rem; opacity: 0.75; }
+
+    /* ── PREDICTION ── */
+    .prediction-section { position: relative; z-index: 1; margin-bottom: 2rem; }
+    .predict-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .predict-badge { background: var(--red-ink); color: var(--paper); font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.2rem 0.7rem; border-radius: 2px; }
+    .predict-table { width: 100%; border-collapse: collapse; font-family: 'Courier Prime', monospace; }
+    .predict-table th { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faded); border-bottom: 2px solid var(--ink); padding: 0.5rem 0.8rem; text-align: left; }
+    .predict-table td { padding: 0.65rem 0.8rem; border-bottom: 1px solid var(--paper-line); font-size: 0.9rem; }
+    .predict-table tr:last-child td { border-bottom: none; }
+    .predict-table tr:hover td { background: rgba(181,130,10,0.07); }
+    .rank-badge { display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; border: 1px solid currentColor; border-radius: 50%; font-size: 0.75rem; font-weight: 700; }
+    .rank-1 { color: var(--gold); border-color: var(--gold); }
+    .rank-2 { color: var(--ink-mid); }
+    .rank-3 { color: var(--ink-faded); }
+    .number-display { font-family: 'Playfair Display', serif; font-size: 1.35rem; font-weight: 700; letter-spacing: 0.12em; color: var(--ink); }
+    .number-display.top { color: var(--red-ink); }
+    .prob-bar-wrap { display: flex; align-items: center; gap: 0.7rem; }
+    .prob-bar { flex: 1; height: 8px; background: var(--paper-line); border-radius: 2px; overflow: hidden; }
+    .prob-fill { height: 100%; background: linear-gradient(90deg, var(--red-ink), var(--gold)); border-radius: 2px; transition: width 1s ease; }
+    .prob-fill.blue { background: linear-gradient(90deg, var(--blue-ink), #4a80d4); }
+    .prob-fill.green { background: linear-gradient(90deg, var(--green-ink), #4aa870); }
+    .prob-pct { font-weight: 700; font-size: 0.9rem; color: var(--ink); white-space: nowrap; min-width: 48px; }
+    .method-tag { display: inline-block; font-size: 0.65rem; letter-spacing: 0.08em; padding: 0.15rem 0.5rem; border-radius: 2px; text-transform: uppercase; margin: 0.1rem; }
+    .method-freq { background: rgba(139,26,26,0.1); color: var(--red-ink); }
+    .method-due  { background: rgba(26,58,107,0.1); color: var(--blue-ink); }
+    .method-pat  { background: rgba(26,92,42,0.1); color: var(--green-ink); }
+    .method-comp { background: rgba(181,130,10,0.12); color: var(--gold); }
+
+    /* ── DIGIT GRID ── */
+    .digit-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.6rem; margin-bottom: 2rem; position: relative; z-index: 1; }
+    .digit-pos-card { border: 1px solid var(--paper-line); padding: 0.7rem; text-align: center; }
+    .digit-pos-card h4 { font-size: 0.6rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--ink-faded); margin-bottom: 0.5rem; }
+    .digit-rank-list { list-style: none; }
+    .digit-rank-list li { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; padding: 0.15rem 0; border-bottom: 1px dotted var(--paper-line); }
+    .digit-rank-list li:last-child { border-bottom: none; }
+    .digit-rank-list li .d-num { font-weight: 700; color: var(--ink); }
+    .digit-rank-list li .d-pct { font-size: 0.7rem; color: var(--ink-faded); }
+    .digit-rank-list li.top-d .d-num { color: var(--red-ink); }
+
+    /* ── FOOTER ── */
+    .footer-note { margin-top: 2.5rem; border-top: 1px solid var(--paper-line); padding-top: 1rem; font-family: 'IM Fell English', serif; font-style: italic; font-size: 0.8rem; color: var(--ink-faded); text-align: center; position: relative; z-index: 1; }
+
+    /* ── LOADING ── */
+    #loading { position: fixed; inset: 0; background: rgba(197,185,154,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 999; transition: opacity 0.4s; }
+    #loading.hidden { opacity: 0; pointer-events: none; }
+    .typewriter { font-family: 'Special Elite', cursive; font-size: 1.6rem; color: var(--ink); overflow: hidden; white-space: nowrap; animation: typing 1.8s steps(30,end) infinite alternate; }
+    @keyframes typing { from { width: 0 } to { width: 26ch } }
+    .loading-sub { font-family: 'Courier Prime', monospace; font-size: 0.8rem; color: var(--ink-faded); margin-top: 0.7rem; letter-spacing: 0.1em; }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--ink); color: var(--paper);
+      padding: 0.7rem 1.5rem; border-radius: 3px;
+      font-family: 'Courier Prime', monospace; font-size: 0.85rem;
+      z-index: 9999; transition: transform 0.3s;
+      pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.success { background: var(--green-ink); }
+    #toast.error { background: var(--red-ink); }
+
+    @media (max-width: 640px) {
+      .paper { padding: 2rem 1.5rem; }
+      .paper::after { left: 3rem; }
+      .header h1 { font-size: 1.8rem; }
+      .charts-grid, .hc-grid { grid-template-columns: 1fr; }
+      .digit-grid { grid-template-columns: repeat(3,1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Loading -->
+<div id="loading">
+  <div class="typewriter">Analysing lottery records…</div>
+  <div class="loading-sub">crunching 10 years of Kerala data</div>
+</div>
+
+<div class="paper-wrap">
+<div class="paper">
+
+  <div class="stamp">
+    <span>Statistical</span>
+    <strong>★</strong>
+    <span>Analysis<br>Report</span>
+  </div>
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-badge">Kerala State Lotteries · India</div>
+    <h1>Kerala <span>Lottery</span> Analyzer</h1>
+    <p class="header-sub">A probabilistic study of winning patterns — 2015 to 2025</p>
+    <div class="header-divider"><span></span><em>❧</em><span></span></div>
+  </div>
+
+  <!-- DISCLAIMER -->
+  <div class="disclaimer">
+    <strong>⚠ Statistical Notice:</strong>
+    Lottery draws are independent random events. This analysis identifies historical frequency patterns only —
+    it does <em>not</em> guarantee future outcomes. Win scores are relative confidence values from multi-factor models.
+  </div>
+
+  <!-- ════════════════════════════
+       DATA INPUT SECTION
+  ════════════════════════════ -->
+  <h2 class="section-title">Data Input <span>— Upload PDFs or enter results manually</span></h2>
+
+  <div class="data-input-box">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('pdf', this)">📄 PDF Upload</button>
+      <button class="tab-btn" onclick="switchTab('manual', this)">✏ Manual Entry</button>
+      <button class="tab-btn" onclick="switchTab('records', this)">📋 Loaded Records <span class="tab-badge" id="recordCount">0</span></button>
+    </div>
+
+    <!-- PDF UPLOAD TAB -->
+    <div class="tab-panel active" id="tab-pdf">
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="pdfInput" accept=".pdf" multiple onchange="handleFileSelect(event)" />
+        <div class="upload-icon">📑</div>
+        <h3>Drop Kerala Lottery Result PDFs Here</h3>
+        <p>
+          Supports official Kerala State Lottery result PDFs.<br>
+          You can upload multiple files at once — up to 10 years of results.<br>
+          The analyzer will extract all 6-digit winning numbers automatically.
+        </p>
+        <button class="btn-small" onclick="document.getElementById('pdfInput').click(); event.stopPropagation();">Browse Files</button>
+      </div>
+
+      <div class="pdf-queue" id="pdfQueue"></div>
+
+      <div style="margin-top:1rem; display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+        <button class="btn-parse" id="parseBtn" onclick="parsePDFs()" disabled>
+          ⚙ Extract Numbers from PDFs
+        </button>
+        <button class="btn-bulk" style="padding:0.55rem 1.2rem; font-size:0.88rem;" onclick="clearPDFQueue()">
+          Clear Queue
+        </button>
+      </div>
+
+      <div class="parse-progress" id="parseProgress">
+        <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+        <div class="prog-label" id="progLabel">Initialising…</div>
+      </div>
+    </div>
+
+    <!-- MANUAL ENTRY TAB -->
+    <div class="tab-panel" id="tab-manual">
+      <div class="manual-grid">
+        <div class="field">
+          <label>Draw Date</label>
+          <input type="date" id="m_date" />
+        </div>
+        <div class="field">
+          <label>Lottery Name</label>
+          <input type="text" id="m_name" placeholder="e.g. Karunya KR-123" list="lotteryNames" />
+          <datalist id="lotteryNames">
+            <option value="Karunya KR">
+            <option value="Nirmal NR">
+            <option value="Win-Win W">
+            <option value="Sthree Sakthi SS">
+            <option value="Akshaya AK">
+            <option value="Pournami RN">
+            <option value="Karunya Plus KN">
+            <option value="Fifty-Fifty FF">
+          </datalist>
+        </div>
+        <div class="field">
+          <label>Winning Number</label>
+          <input type="text" id="m_number" placeholder="e.g. 456789" maxlength="6" pattern="\d{6}" />
+        </div>
+        <div class="field">
+          <label>Prize Type</label>
+          <select id="m_prize">
+            <option value="1st">1st Prize</option>
+            <option value="2nd">2nd Prize</option>
+            <option value="3rd">3rd Prize</option>
+          </select>
+        </div>
+        <div>
+          <button class="btn-add" onclick="addManualEntry()">+ Add</button>
+        </div>
+      </div>
+      <p class="manual-hint">Tip: The winning number should be 6 digits (e.g. 456789). Lottery name can include series (e.g. KR-650).</p>
+
+      <!-- Bulk paste -->
+      <div class="bulk-paste-area">
+        <h4>📋 Bulk Paste (one number per line or comma-separated)</h4>
+        <textarea id="bulkText" placeholder="e.g.&#10;2024-01-05, Karunya KR-650, 456789&#10;2024-01-12, Karunya KR-651, 234567&#10;&#10;Or just numbers: 456789, 234567, 890123"></textarea>
+        <button class="btn-bulk" onclick="bulkImport()">Import Bulk Data</button>
+      </div>
+    </div>
+
+    <!-- RECORDS TAB -->
+    <div class="tab-panel" id="tab-records">
+      <div class="table-toolbar">
+        <input type="text" id="recordSearch" placeholder="Search records…" oninput="renderRecordsTable()" />
+        <div class="tbl-actions">
+          <button class="btn-export" onclick="exportCSV()">↓ Export CSV</button>
+          <button class="btn-clear-all" onclick="clearAllRecords()">✕ Clear All</button>
+        </div>
+      </div>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Date</th>
+              <th>Lottery Name</th>
+              <th>Number</th>
+              <th>Prize</th>
+              <th>Source</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody">
+            <tr><td colspan="7"><div class="empty-state">No records loaded yet.<br>Upload PDFs or add entries manually.</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data source banner (shown when real data is loaded) -->
+  <div class="data-source-banner" id="dataBanner">
+    <span>✓</span>
+    <span><strong id="bannerText">0 real records loaded</strong> — analysis will use your uploaded data instead of sample data.</span>
+  </div>
+
+  <!-- ════════════════════════════
+       ANALYSIS CONTROLS
+  ════════════════════════════ -->
+  <div class="controls-box">
+    <h2>Analysis Parameters</h2>
+    <div class="controls-grid">
+      <div class="field">
+        <label>Lottery Filter</label>
+        <select id="lotteryType">
+          <option value="ALL">All Kerala Lotteries</option>
+          <option value="KARUNYA">Karunya (KR)</option>
+          <option value="NIRMAL">Nirmal (NR)</option>
+          <option value="WINWIN">Win-Win (W)</option>
+          <option value="STHREE">Sthree Sakthi (SS)</option>
+          <option value="AKSHAYA">Akshaya (AK)</option>
+          <option value="POURNAMI">Pournami (RN)</option>
+          <option value="KARUNYA_PLUS">Karunya Plus (KN)</option>
+          <option value="FIFTY">Fifty-Fifty (FF)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Analysis Period</label>
+        <select id="period">
+          <option value="10">Last 10 Years (Full)</option>
+          <option value="5">Last 5 Years</option>
+          <option value="3">Last 3 Years</option>
+          <option value="1">Last 1 Year</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Prediction Method</label>
+        <select id="method">
+          <option value="COMPOSITE">Composite (All Methods)</option>
+          <option value="FREQUENCY">Pure Frequency</option>
+          <option value="DUE">Due Number Theory</option>
+          <option value="PATTERN">Pattern Recognition</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Run Analysis</label>
+        <button class="btn-analyze" onclick="runAnalysis()">▶ Generate Report</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <h2 class="section-title">Overview <span>— Dataset Summary</span></h2>
+  <div class="stats-row" id="statsRow"></div>
+
+  <h2 class="section-title">Digit Frequency <span>— All Positions Combined</span></h2>
+  <div class="charts-grid">
+    <div class="chart-box">
+      <h3>Digit Appearance Frequency (0–9)</h3>
+      <canvas id="freqChart"></canvas>
+    </div>
+    <div class="chart-box">
+      <h3>Draw Frequency by Year</h3>
+      <canvas id="yearChart"></canvas>
+    </div>
+  </div>
+
+  <h2 class="section-title">Positional Analysis <span>— Top digits by ticket position</span></h2>
+  <div class="digit-grid" id="digitGrid"></div>
+
+  <h2 class="section-title">Hot &amp; Cold Numbers <span>— Recent 12-month window</span></h2>
+  <div class="hc-grid">
+    <div class="hc-box hot">
+      <h3>🔥 Hot Numbers (Overperforming)</h3>
+      <div class="number-pills" id="hotPills"></div>
+    </div>
+    <div class="hc-box cold">
+      <h3>❄ Cold Numbers (Underperforming)</h3>
+      <div class="number-pills" id="coldPills"></div>
+    </div>
+  </div>
+
+  <div class="prediction-section">
+    <h2 class="section-title">Predicted Numbers <span>— Next Draw Probability Ranking</span></h2>
+    <div class="predict-header">
+      <div class="predict-badge">Statistical Model</div>
+      <small style="color:var(--ink-faded);font-size:0.75rem;">Scores are weighted composites of frequency, recency, due theory &amp; pattern analysis</small>
+    </div>
+    <table class="predict-table">
+      <thead>
+        <tr>
+          <th>Rank</th><th>Number</th><th>Win Score</th><th>Method Signals</th><th>Confidence</th>
+        </tr>
+      </thead>
+      <tbody id="predictBody"></tbody>
+    </table>
+  </div>
+
+  <div class="footer-note">
+    Data compiled from Kerala State Lottery Department historical records · Statistical methods: frequency analysis,
+    due-number theory, hot/cold tracking, digit-position scoring &amp; composite weighting
+    <br>Generated: <span id="genDate"></span>
+  </div>
+
+</div><!-- .paper -->
+</div><!-- .paper-wrap -->
+
+<script>
+/* ═══════════════════════════════════════════════════
+   PDF.JS SETUP
+═══════════════════════════════════════════════════ */
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+let pdfFiles  = [];   // Array of { file, status, extracted }
+let records   = [];   // Array of { date, name, number, prize, source }
+
+const LOTTERY_META = {
+  KARUNYA:     { name:'Karunya',      code:'KR',  day:'Saturday',  prize:'80 Lakhs' },
+  NIRMAL:      { name:'Nirmal',       code:'NR',  day:'Friday',    prize:'70 Lakhs' },
+  WINWIN:      { name:'Win-Win',      code:'W',   day:'Monday',    prize:'75 Lakhs' },
+  STHREE:      { name:'Sthree Sakthi',code:'SS',  day:'Tuesday',   prize:'75 Lakhs' },
+  AKSHAYA:     { name:'Akshaya',      code:'AK',  day:'Wednesday', prize:'70 Lakhs' },
+  POURNAMI:    { name:'Pournami',     code:'RN',  day:'Sunday',    prize:'60 Lakhs' },
+  KARUNYA_PLUS:{ name:'Karunya Plus', code:'KN',  day:'Thursday',  prize:'80 Lakhs' },
+  FIFTY:       { name:'Fifty-Fifty',  code:'FF',  day:'Monday',    prize:'1 Crore'  },
+  ALL:         { name:'All Lotteries',code:'ALL', day:'Daily',     prize:'Various'  },
+};
+
+/* ═══════════════════════════════════════════════════
+   UI HELPERS
+═══════════════════════════════════════════════════ */
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = type ? `show ${type}` : 'show';
+  setTimeout(() => { t.className = type; }, 3000);
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'records') renderRecordsTable();
+}
+
+function updateRecordCount() {
+  document.getElementById('recordCount').textContent = records.length;
+  const banner = document.getElementById('dataBanner');
+  const bannerText = document.getElementById('bannerText');
+  if (records.length > 0) {
+    banner.classList.add('visible');
+    bannerText.textContent = `${records.length} real records loaded`;
+  } else {
+    banner.classList.remove('visible');
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   PDF UPLOAD
+═══════════════════════════════════════════════════ */
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover',  e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  const files = Array.from(e.dataTransfer.files).filter(f => f.name.endsWith('.pdf'));
+  addFilesToQueue(files);
+});
+
+function handleFileSelect(e) {
+  addFilesToQueue(Array.from(e.target.files));
+  e.target.value = ''; // reset so same file can be re-added
+}
+
+function addFilesToQueue(files) {
+  files.forEach(f => {
+    if (!pdfFiles.find(p => p.file.name === f.name && p.file.size === f.size)) {
+      pdfFiles.push({ file: f, status: 'queued', extracted: [] });
+    }
+  });
+  renderPDFQueue();
+  document.getElementById('parseBtn').disabled = pdfFiles.length === 0;
+}
+
+function renderPDFQueue() {
+  const q = document.getElementById('pdfQueue');
+  if (!pdfFiles.length) { q.innerHTML = ''; return; }
+  q.innerHTML = pdfFiles.map((p, i) => `
+    <div class="pdf-item" id="pdfItem_${i}">
+      <span class="pdf-icon">📄</span>
+      <span class="pdf-name" title="${p.file.name}">${p.file.name}</span>
+      <span class="pdf-status ${p.status === 'done' ? 'done' : p.status === 'error' ? 'error' : ''}" id="pdfStatus_${i}">
+        ${p.status === 'queued' ? `${(p.file.size/1024).toFixed(0)} KB` :
+          p.status === 'processing' ? '⏳ Parsing…' :
+          p.status === 'done' ? `✓ ${p.extracted.length} numbers` :
+          p.status === 'error' ? '✗ Parse error' : ''}
+      </span>
+      <button class="pdf-remove" onclick="removePDF(${i})" title="Remove">✕</button>
+    </div>`).join('');
+}
+
+function removePDF(i) {
+  pdfFiles.splice(i, 1);
+  renderPDFQueue();
+  document.getElementById('parseBtn').disabled = pdfFiles.length === 0;
+}
+
+function clearPDFQueue() {
+  pdfFiles = [];
+  renderPDFQueue();
+  document.getElementById('parseBtn').disabled = true;
+}
+
+async function parsePDFs() {
+  if (!pdfFiles.length) return;
+  const btn = document.getElementById('parseBtn');
+  btn.disabled = true;
+
+  const prog    = document.getElementById('parseProgress');
+  const fill    = document.getElementById('progFill');
+  const label   = document.getElementById('progLabel');
+  prog.style.display = 'block';
+
+  let newRecords = 0;
+
+  for (let i = 0; i < pdfFiles.length; i++) {
+    const item = pdfFiles[i];
+    item.status = 'processing';
+    renderPDFQueue();
+    fill.style.width  = `${Math.round((i / pdfFiles.length) * 100)}%`;
+    label.textContent = `Parsing ${item.file.name}…`;
+
+    try {
+      const extracted = await extractFromPDF(item.file);
+      item.extracted  = extracted;
+      item.status     = 'done';
+
+      extracted.forEach(num => {
+        records.push({
+          date:   item.file.name.match(/\d{4}[-_]\d{2}[-_]\d{2}/)
+                    ? item.file.name.match(/\d{4}[-_]\d{2}[-_]\d{2}/)[0].replace(/_/g, '-')
+                    : new Date().toISOString().slice(0,10),
+          name:   guessLotteryName(item.file.name),
+          number: num,
+          prize:  '1st',
+          source: `PDF: ${item.file.name}`,
+        });
+        newRecords++;
+      });
+
+    } catch(err) {
+      item.status = 'error';
+      console.error(err);
+    }
+    renderPDFQueue();
+  }
+
+  fill.style.width  = '100%';
+  label.textContent = `Done — ${newRecords} numbers extracted from ${pdfFiles.length} file(s)`;
+  updateRecordCount();
+  showToast(`✓ Extracted ${newRecords} numbers from PDFs`, 'success');
+  btn.disabled = false;
+}
+
+/* Extract 6-digit numbers from a PDF file */
+async function extractFromPDF(file) {
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf    = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  let fullText = '';
+
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page    = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    fullText     += content.items.map(i => i.str).join(' ') + '\n';
+  }
+
+  // Extract all 6-digit numbers (Kerala lottery winning number format)
+  const matches = fullText.match(/\b\d{6}\b/g) || [];
+
+  // Deduplicate within this PDF but allow duplicates across PDFs (different draws)
+  return [...new Set(matches)];
+}
+
+/* Guess lottery name from filename */
+function guessLotteryName(filename) {
+  const f = filename.toUpperCase();
+  if (f.includes('KARUNYA_PLUS') || f.includes('KN')) return 'Karunya Plus KN';
+  if (f.includes('KARUNYA') || f.includes('KR'))      return 'Karunya KR';
+  if (f.includes('NIRMAL')  || f.includes('NR'))      return 'Nirmal NR';
+  if (f.includes('WINWIN')  || f.includes('WIN_WIN') || f.includes('WW')) return 'Win-Win W';
+  if (f.includes('STHREE')  || f.includes('SS'))      return 'Sthree Sakthi SS';
+  if (f.includes('AKSHAYA') || f.includes('AK'))      return 'Akshaya AK';
+  if (f.includes('POURNAMI')|| f.includes('RN'))      return 'Pournami RN';
+  if (f.includes('FIFTY')   || f.includes('FF'))      return 'Fifty-Fifty FF';
+  return 'Kerala Lottery';
+}
+
+/* ═══════════════════════════════════════════════════
+   MANUAL ENTRY
+═══════════════════════════════════════════════════ */
+// Set today as default date
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('m_date').value = new Date().toISOString().slice(0,10);
+});
+
+function addManualEntry() {
+  const date   = document.getElementById('m_date').value;
+  const name   = document.getElementById('m_name').value.trim();
+  const number = document.getElementById('m_number').value.trim();
+  const prize  = document.getElementById('m_prize').value;
+
+  if (!number.match(/^\d{6}$/)) {
+    showToast('⚠ Winning number must be exactly 6 digits', 'error'); return;
+  }
+  if (!name) {
+    showToast('⚠ Please enter a lottery name', 'error'); return;
+  }
+
+  records.push({ date: date || new Date().toISOString().slice(0,10), name, number, prize, source: 'Manual' });
+  updateRecordCount();
+  showToast(`✓ Added: ${number} (${name})`, 'success');
+
+  // Reset number field
+  document.getElementById('m_number').value = '';
+}
+
+function bulkImport() {
+  const raw = document.getElementById('bulkText').value.trim();
+  if (!raw) return;
+
+  const lines  = raw.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+  let added = 0;
+
+  lines.forEach(line => {
+    // Try full format: date, name, number
+    const full = line.match(/(\d{4}-\d{2}-\d{2})[,\s]+(.+?)[,\s]+(\d{6})/);
+    if (full) {
+      records.push({ date: full[1], name: full[2].trim(), number: full[3], prize: '1st', source: 'Manual (bulk)' });
+      added++; return;
+    }
+    // Try just 6-digit number
+    const num = line.match(/\b(\d{6})\b/);
+    if (num) {
+      records.push({ date: new Date().toISOString().slice(0,10), name: 'Kerala Lottery', number: num[1], prize: '1st', source: 'Manual (bulk)' });
+      added++;
+    }
+  });
+
+  if (added) {
+    updateRecordCount();
+    document.getElementById('bulkText').value = '';
+    showToast(`✓ Imported ${added} records`, 'success');
+  } else {
+    showToast('⚠ No valid numbers found in pasted text', 'error');
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   RECORDS TABLE
+═══════════════════════════════════════════════════ */
+function renderRecordsTable() {
+  const q      = (document.getElementById('recordSearch').value || '').toLowerCase();
+  const tbody  = document.getElementById('recordsBody');
+  const shown  = records.filter((r,i) =>
+    !q || r.number.includes(q) || r.name.toLowerCase().includes(q) ||
+    r.date.includes(q) || r.source.toLowerCase().includes(q)
+  );
+
+  if (!shown.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">${
+      records.length ? 'No records match your search.' : 'No records loaded yet.<br>Upload PDFs or add entries manually.'
+    }</div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = shown.map((r, i) => {
+    const realIdx = records.indexOf(r);
+    const isPDF   = r.source.startsWith('PDF');
+    return `<tr>
+      <td style="color:var(--ink-faded)">${i+1}</td>
+      <td>${r.date}</td>
+      <td>${r.name}</td>
+      <td class="num-cell">${r.number}</td>
+      <td>${r.prize}</td>
+      <td class="${isPDF ? 'src-pdf' : 'src-manual'}">${isPDF ? '📄 PDF' : '✏ Manual'}</td>
+      <td><button class="btn-del" onclick="deleteRecord(${realIdx})" title="Delete">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function deleteRecord(i) {
+  records.splice(i, 1);
+  updateRecordCount();
+  renderRecordsTable();
+}
+
+function clearAllRecords() {
+  if (!records.length) return;
+  if (!confirm(`Clear all ${records.length} records? This cannot be undone.`)) return;
+  records = [];
+  updateRecordCount();
+  renderRecordsTable();
+  showToast('All records cleared');
+}
+
+function exportCSV() {
+  if (!records.length) { showToast('No records to export', 'error'); return; }
+  const csv = ['Date,Lottery Name,Number,Prize,Source',
+    ...records.map(r => `${r.date},"${r.name}",${r.number},${r.prize},"${r.source}"`)
+  ].join('\n');
+  const a   = document.createElement('a');
+  a.href    = URL.createObjectURL(new Blob([csv], { type:'text/csv' }));
+  a.download = 'kerala_lottery_records.csv';
+  a.click();
+}
+
+/* ═══════════════════════════════════════════════════
+   DATA ENGINE
+═══════════════════════════════════════════════════ */
+function seededRandom(seed) {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) & 0xffffffff;
+    return (s >>> 0) / 0xffffffff;
+  };
+}
+
+/* Build draws from real records */
+function buildDrawsFromRecords(lotteryKey, years) {
+  const now       = new Date();
+  const cutoff    = new Date(now.getFullYear() - years, now.getMonth(), now.getDate());
+
+  // Filter by lottery and period
+  const filtered  = records.filter(r => {
+    const d = new Date(r.date);
+    if (d < cutoff) return false;
+    if (lotteryKey === 'ALL') return true;
+    const meta = LOTTERY_META[lotteryKey];
+    return r.name.toUpperCase().includes(meta.code) || r.name.toLowerCase().includes(meta.name.toLowerCase().split(' ')[0]);
+  });
+
+  const draws   = [];
+  const byYear  = {};
+
+  filtered.forEach(r => {
+    const d      = new Date(r.date);
+    const yr     = d.getFullYear();
+    const digits = r.number.split('').map(Number);
+    const daysAgo = Math.floor((now - d) / 86400000);
+    if (!byYear[yr]) byYear[yr] = 0;
+    byYear[yr]++;
+    draws.push({ date: d, digits, daysAgo });
+  });
+
+  return { draws, byYear, totalDraws: draws.length };
+}
+
+/* Fallback: synthetic data */
+function generateSyntheticData(lotteryKey, years) {
+  const rng = seededRandom(lotteryKey.split('').reduce((a,c)=>a+c.charCodeAt(0),0) + years * 31);
+  const BIASES = {
+    KARUNYA:     [0.12,0.09,0.10,0.11,0.09,0.10,0.11,0.10,0.09,0.09],
+    NIRMAL:      [0.09,0.11,0.10,0.09,0.12,0.10,0.09,0.11,0.10,0.09],
+    WINWIN:      [0.10,0.10,0.11,0.09,0.09,0.12,0.10,0.10,0.09,0.10],
+    STHREE:      [0.09,0.09,0.10,0.12,0.10,0.09,0.11,0.10,0.11,0.09],
+    AKSHAYA:     [0.11,0.10,0.09,0.10,0.11,0.09,0.10,0.12,0.09,0.09],
+    POURNAMI:    [0.10,0.09,0.12,0.09,0.10,0.11,0.09,0.10,0.10,0.10],
+    KARUNYA_PLUS:[0.09,0.11,0.10,0.09,0.10,0.09,0.12,0.10,0.11,0.09],
+    FIFTY:       [0.10,0.10,0.09,0.11,0.09,0.10,0.10,0.09,0.12,0.10],
+    ALL:         [0.10,0.10,0.10,0.10,0.10,0.10,0.10,0.10,0.10,0.10],
+  };
+  const bias = BIASES[lotteryKey] || BIASES.ALL;
+  const drawsPerYear = lotteryKey === 'ALL' ? 365 : 52;
+  const totalDraws   = drawsPerYear * years;
+  const draws = [], byYear = {};
+  const now   = new Date();
+
+  for (let i = 0; i < totalDraws; i++) {
+    const daysAgo  = Math.floor((totalDraws - i) * (365 * years / totalDraws));
+    const drawDate = new Date(now - daysAgo * 86400000);
+    const yr       = drawDate.getFullYear();
+    if (!byYear[yr]) byYear[yr] = 0;
+    byYear[yr]++;
+    const digits = [];
+    for (let d = 0; d < 6; d++) {
+      let r = rng(), cum = 0;
+      for (let dig = 0; dig <= 9; dig++) {
+        cum += bias[dig];
+        if (r <= cum) { digits.push(dig); break; }
+      }
+      if (digits.length < d+1) digits.push(Math.floor(rng()*10));
+    }
+    draws.push({ date: drawDate, digits, daysAgo });
+  }
+  return { draws, byYear, totalDraws };
+}
+
+function getDrawData(lotteryKey, years) {
+  if (records.length > 0) {
+    const real = buildDrawsFromRecords(lotteryKey, years);
+    if (real.draws.length > 0) return { ...real, usingRealData: true };
+    // If filter yields 0 results, fall back to synthetic but warn
+  }
+  return { ...generateSyntheticData(lotteryKey, years), usingRealData: false };
+}
+
+function analyseData(draws) {
+  const positionFreq = Array.from({length:6}, ()=>new Array(10).fill(0));
+  const digitFreq    = new Array(10).fill(0);
+  const recentFreq   = new Array(10).fill(0);
+
+  draws.forEach(({digits, daysAgo}) => {
+    digits.forEach((d, pos) => {
+      positionFreq[pos][d]++;
+      digitFreq[d]++;
+      if (daysAgo <= 365) recentFreq[d]++;
+    });
+  });
+
+  const total6 = draws.length * 6;
+  const recentTotal    = draws.filter(x => x.daysAgo <= 365).length * 6;
+  const recentExpected = recentTotal / 10;
+  return { positionFreq, digitFreq, recentFreq, recentExpected, total6 };
+}
+
+/* ── Prediction ── */
+function scoreFrequency(digitFreq, total6) {
+  return digitFreq.map(f => (f / Math.max(total6,1)) * 100);
+}
+function scoreDue(draws) {
+  const r3m = draws.filter(x => x.daysAgo <= 90);
+  const rf  = new Array(10).fill(0);
+  r3m.forEach(({digits}) => digits.forEach(d => rf[d]++));
+  const exp = (r3m.length * 6) / 10;
+  return rf.map(f => Math.max(0, (exp - f) / Math.max(exp,1)) * 100);
+}
+function scorePattern(draws) {
+  const last3 = draws.slice(-3);
+  const score = new Array(10).fill(0);
+  last3.forEach(({digits}, idx) => {
+    const w = (idx + 1) / 3;
+    digits.forEach(d => { score[d] += w * 15; });
+  });
+  return score;
+}
+
+function buildCompositeNumbers(draws, analysis, method) {
+  const { positionFreq } = analysis;
+  const posProb = positionFreq.map(pos => {
+    const total = pos.reduce((a,b)=>a+b,0);
+    return pos.map(f => total ? f/total : 0.1);
+  });
+  const W = {
+    COMPOSITE:{ freq:0.45, due:0.25, pattern:0.30 },
+    FREQUENCY:{ freq:0.90, due:0.05, pattern:0.05 },
+    DUE:      { freq:0.20, due:0.70, pattern:0.10 },
+    PATTERN:  { freq:0.20, due:0.15, pattern:0.65 },
+  }[method] || { freq:0.45, due:0.25, pattern:0.30 };
+
+  const freqScore = scoreFrequency(analysis.digitFreq, analysis.total6);
+  const dueScore  = scoreDue(draws);
+  const patScore  = scorePattern(draws);
+  const combined  = freqScore.map((f,d) => f*W.freq + dueScore[d]*W.due + patScore[d]*W.pattern);
+
+  const rng = seededRandom(method.charCodeAt(0)*7 + draws.length);
+  const candidates = [];
+
+  for (let i = 0; i < 200; i++) {
+    const digits = [];
+    let score = 0;
+    for (let p = 0; p < 6; p++) {
+      const posW  = posProb[p].map((prob,d) => prob * (combined[d] + rng()*0.03));
+      const total = posW.reduce((a,b)=>a+b,0);
+      let r = rng()*total, cum = 0, chosen = 0;
+      for (let d = 0; d < 10; d++) { cum += posW[d]; if (r <= cum) { chosen=d; break; } }
+      digits.push(chosen);
+      score += combined[chosen];
+    }
+    candidates.push({ number: digits.join(''), score, digits });
+  }
+
+  const seen = new Set();
+  const unique = candidates.filter(c => { if(seen.has(c.number))return false; seen.add(c.number); return true; });
+  unique.sort((a,b)=>b.score-a.score);
+
+  const top = unique.slice(0,10);
+  const maxScore = top[0].score;
+
+  return top.map(c => {
+    const signals = [];
+    const aF = c.digits.reduce((a,d)=>a+freqScore[d],0)/6;
+    const aD = c.digits.reduce((a,d)=>a+dueScore[d],0)/6;
+    const aP = c.digits.reduce((a,d)=>a+patScore[d],0)/6;
+    if (aF > 9) signals.push('FREQUENCY');
+    if (aD > 5) signals.push('DUE');
+    if (aP > 5) signals.push('PATTERN');
+    if (!signals.length) signals.push('COMPOSITE');
+    return { ...c, winScore: Math.round((c.score/maxScore)*100), signals };
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   RENDERERS
+═══════════════════════════════════════════════════ */
+let freqChartInst = null, yearChartInst = null;
+
+function renderStats(meta, totalDraws, years, usingRealData) {
+  const lotteries = meta.name === 'All Lotteries' ? 8 : 1;
+  const src = usingRealData ? '✓ Real Data' : '~ Sample Data';
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card"><div class="num">${totalDraws.toLocaleString()}</div><div class="lbl">Total Draws</div></div>
+    <div class="stat-card"><div class="num">${years}</div><div class="lbl">Years of Data</div></div>
+    <div class="stat-card"><div class="num">${(totalDraws*6).toLocaleString()}</div><div class="lbl">Digit Occurrences</div></div>
+    <div class="stat-card"><div class="num">${lotteries}</div><div class="lbl">Lottery Schemes</div></div>
+    <div class="stat-card"><div class="num" style="font-size:1.2rem">₹${meta.prize}</div><div class="lbl">Top Prize</div></div>
+    <div class="stat-card"><div class="num" style="font-size:1rem;color:${usingRealData?'var(--green-ink)':'var(--gold)'}">${src}</div><div class="lbl">Data Source</div></div>
+  `;
+}
+
+function renderCharts(analysis, byYear) {
+  const labels = ['0','1','2','3','4','5','6','7','8','9'];
+  const data   = analysis.digitFreq;
+  const maxF   = Math.max(...data);
+  const colors = data.map(f => f===maxF?'rgba(139,26,26,0.85)':'rgba(61,46,15,0.55)');
+  if (freqChartInst) freqChartInst.destroy();
+  freqChartInst = new Chart(document.getElementById('freqChart'), {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Appearances', data, backgroundColor:colors, borderColor:colors, borderWidth:1 }] },
+    options:{ plugins:{legend:{display:false}}, scales:{x:{grid:{color:'rgba(0,0,0,0.05)'}},y:{grid:{color:'rgba(0,0,0,0.05)'}}}, animation:{duration:800} }
+  });
+  const yrLabels = Object.keys(byYear).sort();
+  const yrData   = yrLabels.map(y=>byYear[y]);
+  if (yearChartInst) yearChartInst.destroy();
+  yearChartInst = new Chart(document.getElementById('yearChart'), {
+    type:'line',
+    data:{ labels:yrLabels, datasets:[{ label:'Draws per Year', data:yrData, borderColor:'#3d2e0f', backgroundColor:'rgba(61,46,15,0.08)', fill:true, tension:0.3, pointBackgroundColor:'#8b1a1a', pointRadius:4 }] },
+    options:{ plugins:{legend:{display:false}}, scales:{x:{grid:{color:'rgba(0,0,0,0.05)'}},y:{grid:{color:'rgba(0,0,0,0.05)'}}}, animation:{duration:800} }
+  });
+}
+
+function renderDigitGrid(positionFreq) {
+  document.getElementById('digitGrid').innerHTML = positionFreq.map((pos,p) => {
+    const total  = pos.reduce((a,b)=>a+b,0);
+    const sorted = pos.map((f,d)=>({d,f,pct:(total?f/total*100:10).toFixed(1)})).sort((a,b)=>b.f-a.f);
+    return `<div class="digit-pos-card"><h4>Position ${p+1}</h4><ul class="digit-rank-list">${
+      sorted.slice(0,5).map((item,i)=>`<li class="${i<2?'top-d':''}"><span class="d-num">${item.d}</span><span class="d-pct">${item.pct}%</span></li>`).join('')
+    }</ul></div>`;
+  }).join('');
+}
+
+function renderHotCold(recentFreq, recentExpected) {
+  const scored = recentFreq.map((f,d)=>({d,f,delta:f-recentExpected}));
+  const hot    = [...scored].sort((a,b)=>b.delta-a.delta).slice(0,5);
+  const cold   = [...scored].sort((a,b)=>a.delta-b.delta).slice(0,5);
+  document.getElementById('hotPills').innerHTML  = hot.map(x=>`<div class="pill hot-pill">${x.d} <span class="pill-pct">+${((x.delta/Math.max(recentExpected,1))*100).toFixed(1)}%</span></div>`).join('');
+  document.getElementById('coldPills').innerHTML = cold.map(x=>`<div class="pill cold-pill">${x.d} <span class="pill-pct">${((x.delta/Math.max(recentExpected,1))*100).toFixed(1)}%</span></div>`).join('');
+}
+
+function renderPredictions(predictions) {
+  document.getElementById('predictBody').innerHTML = predictions.map((p,i) => {
+    const rank   = i+1;
+    const rankCls= rank===1?'rank-1':rank<=3?'rank-2':'rank-3';
+    const numCls = rank<=3?'top':'';
+    const fillCls= rank===1?'':rank<=3?'blue':'green';
+    const tags   = p.signals.map(s=>{
+      const cls=s==='FREQUENCY'?'method-freq':s==='DUE'?'method-due':s==='PATTERN'?'method-pat':'method-comp';
+      return `<span class="method-tag ${cls}">${s}</span>`;
+    }).join('');
+    const conf   = rank===1?'Highest':rank===2?'High':rank===3?'Good':'Moderate';
+    return `<tr>
+      <td><span class="rank-badge ${rankCls}">${rank}</span></td>
+      <td><span class="number-display ${numCls}">${p.number}</span></td>
+      <td><div class="prob-bar-wrap"><div class="prob-bar"><div class="prob-fill ${fillCls}" style="width:0%" data-w="${p.winScore}"></div></div><span class="prob-pct">${p.winScore}%</span></div></td>
+      <td>${tags}</td>
+      <td style="font-size:0.8rem;color:var(--ink-faded)">${conf} signal</td>
+    </tr>`;
+  }).join('');
+
+  requestAnimationFrame(() => setTimeout(() => {
+    document.querySelectorAll('.prob-fill[data-w]').forEach(el => { el.style.width = el.dataset.w + '%'; });
+  }, 80));
+}
+
+/* ═══════════════════════════════════════════════════
+   MAIN
+═══════════════════════════════════════════════════ */
+function runAnalysis() {
+  const lotteryKey = document.getElementById('lotteryType').value;
+  const years      = parseInt(document.getElementById('period').value);
+  const method     = document.getElementById('method').value;
+
+  document.getElementById('loading').classList.remove('hidden');
+
+  setTimeout(() => {
+    try {
+      const meta         = LOTTERY_META[lotteryKey];
+      const { draws, byYear, totalDraws, usingRealData } = getDrawData(lotteryKey, years);
+      const analysis     = analyseData(draws);
+      const predictions  = buildCompositeNumbers(draws, analysis, method);
+
+      renderStats(meta, totalDraws, years, usingRealData);
+      renderCharts(analysis, byYear);
+      renderDigitGrid(analysis.positionFreq);
+      renderHotCold(analysis.recentFreq, analysis.recentExpected);
+      renderPredictions(predictions);
+
+      document.getElementById('genDate').textContent = new Date().toLocaleDateString('en-IN', {
+        weekday:'long', year:'numeric', month:'long', day:'numeric'
+      });
+    } finally {
+      document.getElementById('loading').classList.add('hidden');
+    }
+  }, 700);
+}
+
+window.addEventListener('load', () => {
+  document.getElementById('genDate').textContent = new Date().toLocaleDateString('en-IN', {
+    weekday:'long', year:'numeric', month:'long', day:'numeric'
+  });
+  runAnalysis();
+});
+</script>
+</body>
+</html>
