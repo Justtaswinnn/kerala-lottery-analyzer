@@ -1630,12 +1630,20 @@ async function autoFetchFromWeb() {
         const data = await res.json();
         const html = data.contents || '';
 
-        // Extract 6-digit numbers from the page text
-        const nums = html.match(/\b\d{6}\b/g) || [];
-        const unique = [...new Set(nums)];
+        // Parse HTML safely and remove scripts/styles to avoid CSS hex codes like 000000
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        doc.querySelectorAll('script, style, link, meta, nav, footer, iframe').forEach(el => el.remove());
+        const text = doc.body ? doc.body.textContent : html;
+
+        // Extract 6-digit numbers from the clean page text
+        const nums = text.match(/\b\d{6}\b/g) || [];
+        
+        // Filter out fake/placeholder numbers (e.g., 000000, 111111, or starting with 000)
+        const unique = [...new Set(nums)].filter(n => !/^(.)\1{5}$/.test(n) && !/^0{3}/.test(n));
 
         // Try to extract draw date from page (look for DD-MM-YYYY or similar)
-        const dateMatch = html.match(/(\d{2})[\-\/](\d{2})[\-\/](\d{4})/);
+        const dateMatch = text.match(/(\d{2})[\-\/](\d{2})[\-\/](\d{4})/);
         const drawDate  = dateMatch
           ? `${dateMatch[3]}-${dateMatch[2].padStart(2,'0')}-${dateMatch[1].padStart(2,'0')}`
           : new Date().toISOString().slice(0,10);
