@@ -2,7 +2,7 @@
 
 A beautiful **paper-themed** statistical analysis tool for Kerala State Lottery results — hosted as a fully static single-page app.
 
-🔗 **[Live Demo →](https://your-username.github.io/kerala-lottery-analyzer)**
+🔗 **[Live Demo →](https://justtaswinnn.github.io/kerala-lottery-analyzer/)**
 
 ---
 
