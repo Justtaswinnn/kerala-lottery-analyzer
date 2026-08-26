@@ -510,12 +510,136 @@
     .lock-divider span { flex: 1; height: 1px; background: var(--paper-line); }
     .lock-divider em { font-family: 'Playfair Display', serif; font-size: 1rem; color: var(--ink-mid); }
 
+    /* ── TABLET (≤ 768px) ─────────────────────────────────── */
+    @media (max-width: 768px) {
+      body { padding: 1rem 0.5rem 3rem; }
+      .paper { padding: 2rem 1.8rem; }
+      .paper::after { left: 3.5rem; }
+
+      .header h1 { font-size: 2rem; }
+
+      .charts-grid  { grid-template-columns: 1fr; }
+      .hc-grid      { grid-template-columns: 1fr; }
+      .digit-grid   { grid-template-columns: repeat(3, 1fr); }
+
+      .manual-grid  { grid-template-columns: 1fr 1fr; }
+
+      /* Make prediction table scroll horizontally */
+      .prediction-section { overflow-x: auto; }
+      .predict-table { min-width: 520px; }
+
+      /* Data table scroll */
+      .data-table-wrap { overflow-x: auto; }
+      .data-table { min-width: 480px; }
+
+      /* Stat cards: 3 per row */
+      .stats-row { grid-template-columns: repeat(3, 1fr); }
+
+      /* Tab bar: smaller text */
+      .tab-btn { font-size: 0.7rem; padding: 0.6rem 0.5rem; letter-spacing: 0.04em; }
+    }
+
+    /* ── PHONE (≤ 640px) ──────────────────────────────────── */
     @media (max-width: 640px) {
-      .paper { padding: 2rem 1.5rem; }
-      .paper::after { left: 3rem; }
-      .header h1 { font-size: 1.8rem; }
-      .charts-grid, .hc-grid { grid-template-columns: 1fr; }
-      .digit-grid { grid-template-columns: repeat(3,1fr); }
+      body { padding: 0.75rem 0 3rem; }
+
+      .paper-wrap::before, .paper-wrap::after { display: none; }
+      .paper {
+        padding: 1.5rem 1.2rem;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .paper::after { left: 2.5rem; }
+
+      /* Stamp: move out of the way */
+      .stamp { width: 56px; height: 56px; top: 0.4rem; right: 0.4rem; }
+      .stamp span { font-size: 0.4rem; }
+      .stamp strong { font-size: 0.7rem; }
+
+      .header { margin-bottom: 1.5rem; }
+      .header-badge { font-size: 0.6rem; letter-spacing: 0.12em; padding: 0.15rem 0.8rem; }
+      .header h1 { font-size: 1.55rem; }
+      .header-sub { font-size: 0.85rem; }
+
+      .section-title { font-size: 1.1rem; margin: 1.5rem 0 0.9rem; }
+
+      /* Controls: 1 column */
+      .controls-grid { grid-template-columns: 1fr; gap: 0.8rem; }
+
+      /* Stats: 2 per row */
+      .stats-row { grid-template-columns: repeat(2, 1fr); gap: 0.7rem; }
+      .stat-card .num { font-size: 1.5rem; }
+
+      /* Charts: 1 column */
+      .charts-grid { grid-template-columns: 1fr; gap: 1rem; }
+
+      /* Digit: 3 columns */
+      .digit-grid { grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+
+      /* Hot/cold: 1 column */
+      .hc-grid { grid-template-columns: 1fr; gap: 1rem; }
+
+      /* Prediction table: scrollable */
+      .prediction-section { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .predict-table { min-width: 480px; font-size: 0.8rem; }
+      .number-display { font-size: 1.1rem; }
+
+      /* Tabs: equal width, smaller text */
+      .tab-btn { font-size: 0.65rem; padding: 0.55rem 0.3rem; letter-spacing: 0.02em; }
+
+      /* Upload zone */
+      .upload-zone { padding: 1.5rem 1rem; }
+      .upload-zone h3 { font-size: 0.95rem; }
+      .upload-zone p { font-size: 0.72rem; }
+
+      /* Manual entry: 1 column */
+      .manual-grid { grid-template-columns: 1fr; gap: 0.6rem; }
+
+      /* Data table: scrollable */
+      .data-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .data-table { min-width: 440px; }
+      .table-toolbar { flex-direction: column; align-items: stretch; gap: 0.6rem; }
+      .table-toolbar input { min-width: 0; width: 100%; }
+      .tbl-actions { justify-content: flex-end; }
+
+      /* Disclaimer */
+      .disclaimer { font-size: 0.72rem; }
+
+      /* Lock screen */
+      .lock-paper { padding: 1.8rem 1.5rem; }
+      .pin-key { padding: 1rem 0.5rem; font-size: 1.3rem; }
+      .pin-keypad { max-width: 260px; gap: 0.7rem; }
+      .pin-dot { width: 15px; height: 15px; }
+    }
+
+    /* ── SMALL PHONE (≤ 420px) ────────────────────────────── */
+    @media (max-width: 420px) {
+      .paper { padding: 1.2rem 0.9rem; }
+      .paper::after { display: none; }
+
+      .header h1 { font-size: 1.35rem; }
+      .header-sub { font-size: 0.78rem; }
+      .stamp { display: none; }
+
+      /* Stat cards: 2 across, compact */
+      .stats-row { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+      .stat-card { padding: 0.7rem 0.5rem; }
+      .stat-card .num { font-size: 1.3rem; }
+      .stat-card .lbl { font-size: 0.58rem; }
+
+      /* Digit grid: 2 columns */
+      .digit-grid { grid-template-columns: repeat(2, 1fr); }
+
+      /* Tab badge */
+      .tab-badge { display: none; }
+
+      /* PDF item filename shorter */
+      .pdf-item .pdf-name { max-width: 120px; }
+
+      /* Lock keypad full width */
+      .pin-keypad { max-width: 100%; }
+      .pin-key { padding: 1.1rem 0.3rem; font-size: 1.4rem; }
+      .lock-paper { padding: 1.5rem 1rem; }
     }
   </style>
 </head>
